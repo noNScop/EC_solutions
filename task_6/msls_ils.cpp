@@ -114,7 +114,8 @@ ILSResult iterated_local_search(
     const Instance& inst,
     double time_limit_ms,
     std::uint32_t seed,
-    const PerturbationConfig& config
+    const PerturbationConfig& config,
+    std::vector<TrajectoryPoint>* trajectory
 ) {
     using Clock = std::chrono::steady_clock;
     const auto start_time = Clock::now();
@@ -125,6 +126,10 @@ ILSResult iterated_local_search(
     Result initial = random_solution(inst, rng);
     Result best = local_search_move_list(inst, initial.tour);
     int ls_runs = 1;
+    auto elapsed = [&] {
+        return std::chrono::duration<double, std::milli>(Clock::now() - start_time).count();
+    };
+    if (trajectory) trajectory->push_back({elapsed(), best.objective, best.objective, best.objective});
 
     while (true) {
         const double elapsed_ms =
@@ -135,8 +140,13 @@ ILSResult iterated_local_search(
         Result candidate = local_search_move_list(inst, perturbed);
         ++ls_runs;
 
+        const long long candidate_obj = candidate.objective;
         if (candidate.objective < best.objective) {
             best = std::move(candidate);
+        }
+        if (trajectory) {
+            trajectory->push_back(
+                {elapsed(), evaluate(inst, perturbed), candidate_obj, best.objective});
         }
     }
 
