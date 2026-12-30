@@ -98,3 +98,21 @@ run_task_7: build/task_7
 plot_task_7:
 	python3 scripts/plot.py results/task_7 data/TSPA.csv data/TSPB.csv
 	python3 scripts/plot_trajectory.py results/task_7
+
+# Very good solutions used as the reference in task 8, e.g.
+#   make run_task_8 BEST_A=results/task_7/best/TSPA_<method>.txt BEST_B=results/task_7/best/TSPB_<method>.txt
+BEST_A ?= results/task_6/best/TSPA_ils_db2_ns4.txt
+BEST_B ?= results/task_6/best/TSPB_ils_db2_ns4.txt
+
+task_8: build/task_8
+
+build/task_8: task_8/main.cpp task_8/convexity_tests.cpp task_8/convexity_tests.hpp task_3/local_search.cpp task_3/local_search.hpp task_1/heuristics.cpp task_1/heuristics.hpp $(COMMON_SRC) $(COMMON_HDR)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -o $@ task_8/main.cpp task_8/convexity_tests.cpp task_3/local_search.cpp task_1/heuristics.cpp $(COMMON_SRC)
+
+run_task_8: build/task_8
+	@test -f "$(BEST_A)" -a -f "$(BEST_B)" || { echo "Set BEST_A and BEST_B to existing best-solution files (see the comment in the Makefile)"; exit 1; }
+	./build/task_8 results/task_8 data/TSPA.csv "$(BEST_A)" data/TSPB.csv "$(BEST_B)"
+
+plot_task_8:
+	python3 scripts/plot_correlation.py results/task_8
